@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { StreamableHTTPTransport } from "@hono/mcp";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { toonResponseInterceptor } from "./middleware/index.js";
 import { add, greet, reverseText } from "./tools/index";
 
 const app = new Hono();
@@ -40,7 +41,10 @@ app.post("/mcp", async (c) => {
     enableJsonResponse: true, // JSON-only
   });
   await server.connect(transport);
-  return transport.handleRequest(c);
+  const res = await transport.handleRequest(c);
+  if (!res) return res;
+  const toonRes = await toonResponseInterceptor(res, c.req.header("Accept"));
+  return toonRes ?? res;
 });
 
 const port = Number(Bun.env.PORT) || 8000;
